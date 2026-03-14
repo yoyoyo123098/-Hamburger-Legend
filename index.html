@@ -5,85 +5,123 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>أسطورة الهمبرغر - yun Studio</title>
     <style>
-        body { margin: 0; overflow: hidden; background: #000; font-family: 'Arial', sans-serif; touch-action: none; user-select: none; }
-        canvas { display: block; }
-        #ui { position: absolute; top: 10px; width: 100%; display: flex; justify-content: space-around; color: #fff; font-size: 20px; font-weight: bold; pointer-events: none; text-shadow: 2px 2px #000; z-index: 10; }
+        body { margin: 0; overflow: hidden; background: #1a1a1a; font-family: 'Arial', sans-serif; touch-action: none; user-select: none; }
+        #gameCanvas { display: block; filter: contrast(1.1); }
+        #ui { position: absolute; top: 15px; width: 100%; display: flex; justify-content: space-around; color: #ffd700; font-size: 24px; font-weight: bold; pointer-events: none; text-shadow: 3px 3px 5px #000; z-index: 100; }
+        .btn { position: absolute; bottom: 20px; background: #e67e22; color: white; padding: 15px 30px; border-radius: 15px; font-weight: bold; border: 4px solid #d35400; }
     </style>
 </head>
 <body>
-    <div id="ui"><div id="moneyDisplay">المال: $0</div><div id="status">جاهز؟</div></div>
+    <div id="ui">
+        <div id="money">المال: $0</div>
+        <div id="target">الطلب: همبرغر دبل! 🍔</div>
+    </div>
     <canvas id="gameCanvas"></canvas>
 
 <script>
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
-    const moneyText = document.getElementById('moneyDisplay');
-    const statusText = document.getElementById('status');
-
     canvas.width = window.innerWidth;
     canvas.height = window.innerHeight;
 
     let state = "INTRO"; 
-    let timer = 0;
+    let frame = 0;
     let money = 0;
-    let burgerProgress = 0; 
     let shake = 0;
+    let burgerStack = []; // مراحل السندوتش
 
-    function drawIntro() {
-        ctx.fillStyle = "black";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        let bounce = Math.sin(Date.now() * 0.01) * 15;
-        
-        ctx.fillStyle = "#f39c12"; ctx.beginPath(); ctx.arc(canvas.width/2, canvas.height/2 + bounce, 60, 0, Math.PI*2); ctx.fill();
-        ctx.strokeStyle = "white"; ctx.lineWidth = 10;
-        ctx.strokeRect(canvas.width/2 - 110, canvas.height/2 + bounce - 10, 50, 15);
-        ctx.strokeRect(canvas.width/2 + 60, canvas.height/2 + bounce - 10, 50, 15);
-        
-        ctx.fillStyle = "white"; ctx.font = "bold 22px Arial"; ctx.textAlign = "center";
-        ctx.fillText("همبرجر يا همبرجر! ما أحلى الهمبرغر!", canvas.width/2, canvas.height/2 + 150);
-
-        timer++;
-        if (timer > 200) state = "GAME"; 
+    // --- نظام الأنيميشن والاهتزاز ---
+    function applyShake() {
+        if (shake > 0) {
+            ctx.translate(Math.random() * shake - shake/2, Math.random() * shake - shake/2);
+            shake *= 0.9;
+        }
     }
 
+    // --- 1. انترو yun Studio (7 ثواني من الفخامة) ---
+    function drawIntro() {
+        ctx.fillStyle = "#000";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        let bounce = Math.sin(frame * 0.1) * 20;
+        
+        // الهمبرغر السمين (جسم ضخم وأطراف عضلية)
+        ctx.fillStyle = "#f39c12"; ctx.beginPath(); ctx.arc(canvas.width/2, canvas.height/2 + bounce, 70, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = "#8b4513"; ctx.fillRect(canvas.width/2-70, canvas.height/2+bounce, 140, 25); // لحمة سمينة
+        
+        ctx.strokeStyle = "white"; ctx.lineWidth = 12;
+        ctx.strokeRect(canvas.width/2 - 130, canvas.height/2 + bounce - 10, 60, 20); // ذراع عضلي 1
+        ctx.strokeRect(canvas.width/2 + 70, canvas.height/2 + bounce - 10, 60, 20);  // ذراع عضلي 2
+        
+        ctx.fillStyle = "#fff"; ctx.font = "bold 28px Arial"; ctx.textAlign = "center";
+        ctx.fillText("همبرغر همبرغر! ما أحلى الهمبرغر!", canvas.width/2, canvas.height/2 + 180);
+
+        frame++;
+        if (frame > 420) state = "SLIDE"; 
+    }
+
+    // --- 2. سحب الشاشة لليمين (In the blink of an eye) ---
+    let slideX = 0;
+    function drawSlide() {
+        slideX += 50;
+        ctx.fillStyle = "#ff5722";
+        ctx.fillRect(canvas.width - slideX, 0, canvas.width, canvas.height);
+        if (slideX >= canvas.width) state = "GAME";
+    }
+
+    // --- 3. اللعبة (نسخة أسطورة الشاورما بالضبط) ---
     function drawGame() {
-        if (shake > 0) { ctx.translate(Math.random()*shake, Math.random()*shake); shake -= 0.5; }
-        ctx.fillStyle = "#f3e5ab"; 
+        applyShake();
+        // خلفية المحل
+        ctx.fillStyle = "#f3e5ab";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-        ctx.fillStyle = "#333"; ctx.fillRect(20, 150, 120, 200); // الشواية
-        ctx.fillStyle = "#5d2e0a"; ctx.beginPath(); ctx.arc(80, 250, 40, 0, Math.PI*2); ctx.fill(); 
+        // منطقة الشواية (Grill)
+        ctx.fillStyle = "#333"; ctx.fillRect(30, 150, 140, 250); 
+        ctx.fillStyle = "#444"; ctx.fillRect(40, 160, 120, 230);
+        // اللحم على النار
+        ctx.fillStyle = "#5d2e0a"; 
+        ctx.beginPath(); ctx.arc(100, 250, 45, 0, Math.PI*2); ctx.fill(); 
 
-        ctx.fillStyle = "#d35400"; ctx.fillRect(canvas.width/2-120, canvas.height-250, 240, 150); // الطاولة
-        
-        if(burgerProgress >= 1) { ctx.fillStyle="#f39c12"; ctx.fillRect(canvas.width/2-80, canvas.height-180, 160, 30); }
-        if(burgerProgress >= 2) { ctx.fillStyle="#5d2e0a"; ctx.fillRect(canvas.width/2-75, canvas.height-200, 150, 25); }
-        if(burgerProgress >= 3) { ctx.fillStyle="#f1c40f"; ctx.fillRect(canvas.width/2-75, canvas.height-215, 150, 15); }
+        // طاولة التحضير (Prep Table)
+        ctx.fillStyle = "#d35400"; ctx.fillRect(canvas.width/2 - 150, canvas.height - 300, 300, 180);
+        ctx.strokeStyle = "#fff"; ctx.lineWidth = 5; ctx.strokeRect(canvas.width/2 - 150, canvas.height - 300, 300, 180);
+
+        // رسم السندوتش وهو ينبني (Stack)
+        burgerStack.forEach((item, index) => {
+            if(item === "bread") { ctx.fillStyle="#f39c12"; ctx.fillRect(canvas.width/2-100, canvas.height-180 - (index*15), 200, 30); }
+            if(item === "meat") { ctx.fillStyle="#5d2e0a"; ctx.fillRect(canvas.width/2-95, canvas.height-195 - (index*15), 190, 25); }
+            if(item === "cheese") { ctx.fillStyle="#f1c40f"; ctx.fillRect(canvas.width/2-95, canvas.height-205 - (index*15), 190, 15); }
+        });
 
         ctx.setTransform(1, 0, 0, 1, 0, 0);
     }
 
-    canvas.onclick = () => {
+    // تفاعل اللمس (الحركات الأسطورية)
+    canvas.onclick = (e) => {
         if(state === "GAME") {
-            burgerProgress++;
-            shake = 10;
-            if(burgerProgress > 3) {
-                money += 20;
-                moneyText.innerText = `المال: $${money}`;
-                statusText.innerText = "همبرجر أسطوري! 🔥";
-                burgerProgress = 0;
-                setTimeout(() => { statusText.innerText = "طلب جديد!"; }, 1000);
+            shake = 15;
+            // محاكاة ميكانيك أسطورة الشاورما: تضغط يضيف مكون
+            if (burgerStack.length === 0) burgerStack.push("bread");
+            else if (burgerStack.length === 1) burgerStack.push("meat");
+            else if (burgerStack.length === 2) burgerStack.push("cheese");
+            else if (burgerStack.length === 3) {
+                // تكتمل الطلبية
+                money += 50;
+                document.getElementById('money').innerText = `المال: $${money}`;
+                alert("همبرجر يا همبرجر! ما أحلى الهمبرغر! 🍔🔥");
+                burgerStack = [];
             }
         }
     };
 
-    function loop() {
+    function main() {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         if(state === "INTRO") drawIntro();
+        else if(state === "SLIDE") { drawIntro(); drawSlide(); }
         else if(state === "GAME") drawGame();
-        requestAnimationFrame(loop);
+        requestAnimationFrame(main);
     }
-    loop();
+    main();
 </script>
 </body>
 </html>
